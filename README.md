@@ -63,7 +63,7 @@ lib/
 ├── models/
 │   └── migraine_entry.dart        # Modelo de datos
 ├── database/
-│   └── database_helper.dart       # CRUD SQLite (singleton)
+│   └── database_helper.dart       # CRUD local (SharedPreferences)
 ├── screens/
 │   ├── home_screen.dart           # Dashboard + navegación
 │   ├── add_entry_screen.dart      # Formulario de registro/edición
@@ -80,12 +80,25 @@ lib/
     └── csv_exporter.dart          # Exportación a CSV
 ```
 
+## 💾 Almacenamiento y Estructura de Datos
+
+Los datos de las migrañas se guardan de forma persistente y local en el dispositivo utilizando el paquete **`shared_preferences`** bajo la clave única `'migralia_entries'`. Los datos se guardan serializados en formato JSON con la siguiente estructura:
+
+| Campo | Tipo | Descripción | Valores permitidos / Ejemplo |
+| :--- | :--- | :--- | :--- |
+| `id` | `int` | Identificador único autoincremental | `1`, `2`, `3`... |
+| `date` | `String` | Fecha y hora en formato ISO 8601 | `"2026-07-08T20:39:37.000"` |
+| `intensity` | `String` | Nivel de dolor | `"low"` *(Suave)*, `"medium"` *(Media)*, `"high"` *(Alta)* |
+| `duration_hours` | `double?` | Duración del ataque en horas | `4.5` (Opcional) |
+| `triggers` | `String` | Desencadenantes unidos por el caracter `\|` | `"Estrés\|Pantallas"` |
+| `notes` | `String` | Comentarios adicionales | `"Dolor punzante lado izquierdo"` |
+
 ## 🛠️ Stack Tecnológico
 
 | Componente | Paquete | Propósito |
 |:---|:---|:---|
 | UI Framework | [Flutter](https://flutter.dev) | Framework multiplataforma |
-| Base de datos | [sqflite](https://pub.dev/packages/sqflite) | Almacenamiento local SQLite |
+| Persistencia | [shared_preferences](https://pub.dev/packages/shared_preferences) | Almacenamiento local persistente (multiplataforma nativa y web) |
 | Calendario | [table_calendar](https://pub.dev/packages/table_calendar) | Vista de calendario interactiva |
 | Gráficas | [fl_chart](https://pub.dev/packages/fl_chart) | Barras, líneas, pastel |
 | Fechas | [intl](https://pub.dev/packages/intl) | Formateo y localización |

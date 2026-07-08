@@ -116,6 +116,7 @@ class _AddEntryScreenState extends State<AddEntryScreen> {
         Navigator.of(context).pop(true);
       }
     } catch (e) {
+      debugPrint('Error guardando migraña: $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(

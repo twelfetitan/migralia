@@ -1,113 +1,99 @@
-import 'package:sqflite/sqflite.dart';
-import 'package:path/path.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'dart:convert';
+import 'package:flutter/foundation.dart';
 
 import '../models/migraine_entry.dart';
 
-/// Singleton helper for SQLite database operations.
-///
-/// Handles creation, migration, and all CRUD operations for migraine entries.
+/// Replaces DatabaseHelper by saving and processing migraine logs
+/// locally via SharedPreferences. Supports full cross-platform compatibility (web, desktop, mobile)
+/// without extra native driver configuration.
 class DatabaseHelper {
   static final DatabaseHelper _instance = DatabaseHelper._internal();
-  static Database? _database;
-
-  static const String _tableName = 'migraines';
-  static const int _dbVersion = 1;
+  static const String _storageKey = 'migralia_entries';
 
   factory DatabaseHelper() => _instance;
 
   DatabaseHelper._internal();
 
-  /// Returns the database instance, creating it if necessary.
-  Future<Database> get database async {
-    _database ??= await _initDatabase();
-    return _database!;
-  }
-
-  Future<Database> _initDatabase() async {
-    final dbPath = await getDatabasesPath();
-    final path = join(dbPath, 'migralia.db');
-
-    return await openDatabase(
-      path,
-      version: _dbVersion,
-      onCreate: _onCreate,
-      onUpgrade: _onUpgrade,
-    );
-  }
-
-  Future<void> _onCreate(Database db, int version) async {
-    await db.execute('''
-      CREATE TABLE $_tableName (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        date TEXT NOT NULL,
-        intensity TEXT NOT NULL,
-        duration_hours REAL,
-        triggers TEXT DEFAULT '',
-        notes TEXT DEFAULT ''
-      )
-    ''');
-
-    // Index on date for faster calendar queries.
-    await db.execute(
-      'CREATE INDEX idx_migraines_date ON $_tableName (date)',
-    );
-  }
-
-  Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
-    // Reserved for future schema migrations.
-  }
-
   // ---------------------------------------------------------------------------
-  // CRUD Operations
+  // CRUD Operations using SharedPreferences
   // ---------------------------------------------------------------------------
 
-  /// Insert a new migraine entry. Returns the inserted row id.
-  Future<int> insertEntry(MigraineEntry entry) async {
-    final db = await database;
-    return await db.insert(_tableName, entry.toMap());
-  }
-
-  /// Update an existing entry. Returns the number of rows affected.
-  Future<int> updateEntry(MigraineEntry entry) async {
-    final db = await database;
-    return await db.update(
-      _tableName,
-      entry.toMap(),
-      where: 'id = ?',
-      whereArgs: [entry.id],
-    );
-  }
-
-  /// Delete an entry by its id. Returns the number of rows deleted.
-  Future<int> deleteEntry(int id) async {
-    final db = await database;
-    return await db.delete(
-      _tableName,
-      where: 'id = ?',
-      whereArgs: [id],
-    );
-  }
-
-  /// Get a single entry by its id.
-  Future<MigraineEntry?> getEntry(int id) async {
-    final db = await database;
-    final results = await db.query(
-      _tableName,
-      where: 'id = ?',
-      whereArgs: [id],
-    );
-    if (results.isEmpty) return null;
-    return MigraineEntry.fromMap(results.first);
-  }
-
-  /// Get all entries, ordered by date descending (newest first).
+  /// Load all entries from SharedPreferences.
   Future<List<MigraineEntry>> getAllEntries() async {
-    final db = await database;
-    final results = await db.query(
-      _tableName,
-      orderBy: 'date DESC',
-    );
-    return results.map((map) => MigraineEntry.fromMap(map)).toList();
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final String? jsonStr = prefs.getString(_storageKey);
+      if (jsonStr == null || jsonStr.isEmpty) return [];
+
+      final List<dynamic> jsonList = jsonDecode(jsonStr);
+      final entries = jsonList.map((map) => MigraineEntry.fromMap(map)).toList();
+
+      // Order by date descending (newest first)
+      entries.sort((a, b) => b.date.compareTo(a.date));
+      return entries;
+    } catch (e) {
+      debugPrint('Error reading SharedPreferences: $e');
+      return [];
+    }
+  }
+
+  /// Save all entries back to SharedPreferences.
+  Future<void> _saveAllEntries(List<MigraineEntry> entries) async {
+    final prefs = await SharedPreferences.getInstance();
+    final jsonList = entries.map((e) => e.toMap()).toList();
+    await prefs.setString(_storageKey, jsonEncode(jsonList));
+  }
+
+  /// Insert a new migraine entry.
+  Future<int> insertEntry(MigraineEntry entry) async {
+    final entries = await getAllEntries();
+
+    // Assign a unique ID
+    final int newId = entries.isEmpty
+        ? 1
+        : (entries.map((e) => e.id ?? 0).reduce((a, b) => a > b ? a : b) + 1);
+
+    final newEntry = entry.copyWith(id: newId);
+    entries.add(newEntry);
+
+    await _saveAllEntries(entries);
+    return newId;
+  }
+
+  /// Update an existing entry.
+  Future<int> updateEntry(MigraineEntry entry) async {
+    if (entry.id == null) return 0;
+    final entries = await getAllEntries();
+
+    final index = entries.indexWhere((e) => e.id == entry.id);
+    if (index == -1) return 0;
+
+    entries[index] = entry;
+    await _saveAllEntries(entries);
+    return 1;
+  }
+
+  /// Delete an entry by its ID.
+  Future<int> deleteEntry(int id) async {
+    final entries = await getAllEntries();
+    final lengthBefore = entries.length;
+
+    entries.removeWhere((e) => e.id == id);
+    if (entries.length == lengthBefore) return 0;
+
+    await _saveAllEntries(entries);
+    return 1;
+  }
+
+  /// Get a single entry by its ID.
+  Future<MigraineEntry?> getEntry(int id) async {
+    final entries = await getAllEntries();
+    try {
+      return entries.firstWhere((e) => e.id == id);
+    } catch (_) {
+      return null;
+    }
   }
 
   /// Get entries within a date range (inclusive).
@@ -115,17 +101,14 @@ class DatabaseHelper {
     DateTime start,
     DateTime end,
   ) async {
-    final db = await database;
-    final results = await db.query(
-      _tableName,
-      where: 'date >= ? AND date <= ?',
-      whereArgs: [
-        start.toIso8601String(),
-        DateTime(end.year, end.month, end.day, 23, 59, 59).toIso8601String(),
-      ],
-      orderBy: 'date DESC',
-    );
-    return results.map((map) => MigraineEntry.fromMap(map)).toList();
+    final entries = await getAllEntries();
+    final startOfDay = DateTime(start.year, start.month, start.day);
+    final endOfDay = DateTime(end.year, end.month, end.day, 23, 59, 59);
+
+    return entries.where((e) {
+      return e.date.isAfter(startOfDay.subtract(const Duration(seconds: 1))) &&
+          e.date.isBefore(endOfDay.add(const Duration(seconds: 1)));
+    }).toList();
   }
 
   /// Get all entries for a specific day.
@@ -137,9 +120,8 @@ class DatabaseHelper {
 
   /// Get all entries for a given month.
   Future<List<MigraineEntry>> getEntriesForMonth(int year, int month) async {
-    final start = DateTime(year, month, 1);
-    final end = DateTime(year, month + 1, 0, 23, 59, 59);
-    return getEntriesByDateRange(start, end);
+    final entries = await getAllEntries();
+    return entries.where((e) => e.date.year == year && e.date.month == month).toList();
   }
 
   // ---------------------------------------------------------------------------
@@ -148,11 +130,8 @@ class DatabaseHelper {
 
   /// Total number of entries ever recorded.
   Future<int> getTotalCount() async {
-    final db = await database;
-    final result = await db.rawQuery(
-      'SELECT COUNT(*) as count FROM $_tableName',
-    );
-    return result.first['count'] as int;
+    final entries = await getAllEntries();
+    return entries.length;
   }
 
   /// Number of entries for a given month.
@@ -201,13 +180,11 @@ class DatabaseHelper {
 
   /// Count of entries per intensity level (for pie chart).
   Future<Map<String, int>> getIntensityDistribution() async {
-    final db = await database;
-    final results = await db.rawQuery(
-      'SELECT intensity, COUNT(*) as count FROM $_tableName GROUP BY intensity',
-    );
+    final entries = await getAllEntries();
     final map = <String, int>{};
-    for (final row in results) {
-      map[row['intensity'] as String] = row['count'] as int;
+    for (final entry in entries) {
+      final key = entry.intensity.name;
+      map[key] = (map[key] ?? 0) + 1;
     }
     return map;
   }
@@ -231,22 +208,12 @@ class DatabaseHelper {
 
   /// Days since last migraine.
   Future<int?> getDaysSinceLastMigraine() async {
-    final db = await database;
-    final result = await db.query(
-      _tableName,
-      orderBy: 'date DESC',
-      limit: 1,
-    );
-    if (result.isEmpty) return null;
+    final entries = await getAllEntries();
+    if (entries.isEmpty) return null;
 
-    final lastDate = DateTime.parse(result.first['date'] as String);
-    return DateTime.now().difference(lastDate).inDays;
-  }
-
-  /// Close the database connection.
-  Future<void> close() async {
-    final db = await database;
-    await db.close();
-    _database = null;
+    // Entries are already sorted newest first
+    final lastDate = entries.first.date;
+    final diff = DateTime.now().difference(lastDate).inDays;
+    return diff < 0 ? 0 : diff;
   }
 }
