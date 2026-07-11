@@ -181,29 +181,31 @@ class _HomeScreenState extends State<HomeScreen> {
           const SizedBox(height: AppSpacing.lg),
 
           // Quick stats
-          GridView.count(
-            crossAxisCount: 2,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            mainAxisSpacing: AppSpacing.sm,
-            crossAxisSpacing: AppSpacing.sm,
-            childAspectRatio: 1.35,
-            children: [
-              StatCard(
-                icon: Icons.calendar_month,
-                label: 'Este mes',
-                value: '$_thisMonthCount',
-                color: AppColors.primary,
-                subtitle: 'migrañas registradas',
-              ),
-              StatCard(
-                icon: Icons.celebration_outlined,
-                label: 'Días sin migraña',
-                value: _daysSinceLast != null ? '$_daysSinceLast' : '—',
-                color: AppColors.intensityLow,
-                subtitle: 'racha actual',
-              ),
-            ],
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: StatCard(
+                    icon: Icons.calendar_month,
+                    label: 'Este mes',
+                    value: '$_thisMonthCount',
+                    color: AppColors.primary,
+                    subtitle: 'migrañas registradas',
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: StatCard(
+                    icon: Icons.celebration_outlined,
+                    label: 'Días sin migraña',
+                    value: _daysSinceLast != null ? '$_daysSinceLast' : '—',
+                    color: AppColors.intensityLow,
+                    subtitle: 'racha actual',
+                  ),
+                ),
+              ],
+            ),
           ),
 
           const SizedBox(height: AppSpacing.lg),

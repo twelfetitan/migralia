@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../database/database_helper.dart';
 import '../models/migraine_entry.dart';
 import '../utils/constants.dart';
-import '../utils/csv_exporter.dart';
+import '../utils/report_exporter.dart';
 import '../widgets/entry_card.dart';
 import 'add_entry_screen.dart';
 
@@ -93,18 +93,18 @@ class HistoryScreenState extends State<HistoryScreen> {
     if (result == true) _loadEntries();
   }
 
-  Future<void> _exportCSV() async {
+  Future<void> _exportReport() async {
     if (_allEntries.isEmpty) return;
     setState(() => _isExporting = true);
 
-    final success = await CSVExporter.exportAndShare(_allEntries);
+    final success = await ReportExporter.exportAndShare(_allEntries);
 
     if (mounted) {
       setState(() => _isExporting = false);
       if (!success) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: const Text('No se pudo exportar el archivo'),
+            content: const Text('No se pudo exportar el reporte'),
             backgroundColor: AppColors.intensityHigh,
             behavior: SnackBarBehavior.floating,
             shape: RoundedRectangleBorder(
@@ -167,7 +167,7 @@ class HistoryScreenState extends State<HistoryScreen> {
 
               // Export button
               IconButton(
-                onPressed: _isExporting ? null : _exportCSV,
+                onPressed: _isExporting ? null : _exportReport,
                 icon: _isExporting
                     ? const SizedBox(
                         width: 20,
@@ -177,8 +177,8 @@ class HistoryScreenState extends State<HistoryScreen> {
                           color: AppColors.primary,
                         ),
                       )
-                    : const Icon(Icons.file_download_outlined),
-                tooltip: 'Exportar CSV',
+                    : const Icon(Icons.description_outlined),
+                tooltip: 'Exportar reporte',
                 color: AppColors.primary,
               ),
             ],

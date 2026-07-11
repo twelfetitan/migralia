@@ -169,38 +169,57 @@ class StatisticsScreenState extends State<StatisticsScreen> {
   }
 
   Widget _buildSummaryCards() {
-    return GridView.count(
-      crossAxisCount: 2,
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      mainAxisSpacing: AppSpacing.sm,
-      crossAxisSpacing: AppSpacing.sm,
-      childAspectRatio: 1.3,
+    return Column(
       children: [
-        StatCard(
-          icon: Icons.calendar_month,
-          label: 'Este mes',
-          value: '$_thisMonthCount',
-          color: AppColors.primary,
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: StatCard(
+                  icon: Icons.calendar_month,
+                  label: 'Este mes',
+                  value: '$_thisMonthCount',
+                  color: AppColors.primary,
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: StatCard(
+                  icon: Icons.inventory_2_outlined,
+                  label: 'Total registradas',
+                  value: '$_totalCount',
+                  color: AppColors.accent,
+                ),
+              ),
+            ],
+          ),
         ),
-        StatCard(
-          icon: Icons.inventory_2_outlined,
-          label: 'Total registradas',
-          value: '$_totalCount',
-          color: AppColors.accent,
-        ),
-        StatCard(
-          icon: Icons.celebration_outlined,
-          label: 'Días sin migraña',
-          value: _daysSinceLast != null ? '$_daysSinceLast' : '—',
-          color: AppColors.intensityLow,
-          subtitle: 'racha actual',
-        ),
-        StatCard(
-          icon: Icons.speed,
-          label: 'Intensidad promedio',
-          value: _getAverageIntensityLabel(),
-          color: _getAverageIntensityColor(),
+        const SizedBox(height: AppSpacing.sm),
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: StatCard(
+                  icon: Icons.celebration_outlined,
+                  label: 'Días sin migraña',
+                  value: _daysSinceLast != null ? '$_daysSinceLast' : '—',
+                  color: AppColors.intensityLow,
+                  subtitle: 'racha actual',
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: StatCard(
+                  icon: Icons.speed,
+                  label: 'Intensidad promedio',
+                  value: _getAverageIntensityLabel(),
+                  color: _getAverageIntensityColor(),
+                ),
+              ),
+            ],
+          ),
         ),
       ],
     );
