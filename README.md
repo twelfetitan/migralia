@@ -23,6 +23,11 @@
 
 ## ✨ Características
 
+### Perfil de Usuario
+- 👤 **Nombre personalizado** — Saludo personalizado en el dashboard con tu nombre
+- 🎉 **Onboarding** — Diálogo de bienvenida al primer inicio para configurar tu perfil
+- ⚙️ **Ajustes** — Pantalla de configuración para modificar tu nombre en cualquier momento
+
 ### Registro de Migrañas
 - 📅 **Fecha** — Selecciona el día exacto con un date picker nativo
 - 🎯 **Intensidad** — Clasifica como Suave, Media o Alta con un selector visual animado
@@ -63,18 +68,20 @@ lib/
 ├── models/
 │   └── migraine_entry.dart        # Modelo de datos
 ├── database/
-│   └── database_helper.dart       # CRUD local (SharedPreferences)
+│   └── database_helper.dart       # CRUD local + perfil de usuario (SharedPreferences)
 ├── screens/
 │   ├── home_screen.dart           # Dashboard + navegación
 │   ├── add_entry_screen.dart      # Formulario de registro/edición
 │   ├── calendar_screen.dart       # Vista de calendario
 │   ├── statistics_screen.dart     # Gráficas y estadísticas
-│   └── history_screen.dart        # Historial con filtros
+│   ├── history_screen.dart        # Historial con filtros
+│   └── settings_screen.dart       # Ajustes de usuario
 ├── widgets/
 │   ├── intensity_selector.dart    # Selector visual de intensidad
 │   ├── trigger_chip_selector.dart # Selector de triggers
 │   ├── stat_card.dart             # Tarjeta de estadística
-│   └── entry_card.dart            # Tarjeta de entrada
+│   ├── entry_card.dart            # Tarjeta de entrada
+│   └── name_dialog.dart           # Diálogo reutilizable de nombre de usuario
 └── utils/
     ├── constants.dart             # Colores, estilos, constantes
     └── csv_exporter.dart          # Exportación a CSV
@@ -82,7 +89,11 @@ lib/
 
 ## 💾 Almacenamiento y Estructura de Datos
 
-Los datos de las migrañas se guardan de forma persistente y local en el dispositivo utilizando el paquete **`shared_preferences`** bajo la clave única `'migralia_entries'`. Los datos se guardan serializados en formato JSON con la siguiente estructura:
+Los datos se guardan de forma persistente y local en el dispositivo utilizando el paquete **`shared_preferences`**. Se utilizan dos claves independientes:
+
+### Entradas de migrañas (`migralia_entries`)
+
+Los registros se serializan en formato JSON con la siguiente estructura:
 
 | Campo | Tipo | Descripción | Valores permitidos / Ejemplo |
 | :--- | :--- | :--- | :--- |
@@ -92,6 +103,12 @@ Los datos de las migrañas se guardan de forma persistente y local en el disposi
 | `duration_hours` | `double?` | Duración del ataque en horas | `4.5` (Opcional) |
 | `triggers` | `String` | Desencadenantes unidos por el caracter `\|` | `"Estrés\|Pantallas"` |
 | `notes` | `String` | Comentarios adicionales | `"Dolor punzante lado izquierdo"` |
+
+### Perfil de usuario (`migralia_user_name`)
+
+| Campo | Tipo | Descripción | Ejemplo |
+| :--- | :--- | :--- | :--- |
+| `migralia_user_name` | `String` | Nombre de usuario mostrado en el saludo del dashboard | `"María"` |
 
 ## 🛠️ Stack Tecnológico
 

@@ -216,4 +216,22 @@ class DatabaseHelper {
     final diff = DateTime.now().difference(lastDate).inDays;
     return diff < 0 ? 0 : diff;
   }
+
+  // ---------------------------------------------------------------------------
+  // User Profile
+  // ---------------------------------------------------------------------------
+
+  static const String _userNameKey = 'migralia_user_name';
+
+  /// Get the stored user name, or null if not set yet.
+  Future<String?> getUserName() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString(_userNameKey);
+  }
+
+  /// Save the user name.
+  Future<void> setUserName(String name) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_userNameKey, name);
+  }
 }

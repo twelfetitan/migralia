@@ -4,10 +4,12 @@ import 'package:intl/intl.dart';
 import '../database/database_helper.dart';
 import '../models/migraine_entry.dart';
 import '../utils/constants.dart';
+import '../widgets/name_dialog.dart';
 import '../widgets/stat_card.dart';
 import 'add_entry_screen.dart';
 import 'calendar_screen.dart';
 import 'history_screen.dart';
+import 'settings_screen.dart';
 import 'statistics_screen.dart';
 
 /// Main screen with bottom navigation and a FAB to add new migraines.
@@ -35,10 +37,39 @@ class _HomeScreenState extends State<HomeScreen> {
   MigraineEntry? _lastEntry;
   bool _dashboardLoading = true;
 
+  // User name
+  String? _userName;
+
   @override
   void initState() {
     super.initState();
+    _loadUserName();
     _loadDashboard();
+  }
+
+  Future<void> _loadUserName() async {
+    final name = await _dbHelper.getUserName();
+    if (name == null || name.trim().isEmpty) {
+      // Wait until the widget is built before showing the dialog
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _showNameDialog(dismissible: false);
+      });
+    } else {
+      setState(() => _userName = name);
+    }
+  }
+
+  Future<void> _showNameDialog({bool dismissible = true}) async {
+    final result = await showNameDialog(
+      context,
+      currentName: _userName,
+      dismissible: dismissible,
+    );
+
+    if (result != null && result.isNotEmpty) {
+      await _dbHelper.setUserName(result);
+      setState(() => _userName = result);
+    }
   }
 
   Future<void> _loadDashboard() async {
@@ -72,6 +103,15 @@ class _HomeScreenState extends State<HomeScreen> {
     _historyKey.currentState?.refresh();
   }
 
+  Future<void> _openSettings() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => const SettingsScreen()),
+    );
+    // Reload the user name in case it was changed in settings
+    final name = await _dbHelper.getUserName();
+    setState(() => _userName = name);
+  }
+
   @override
   Widget build(BuildContext context) {
     final screens = [
@@ -96,6 +136,11 @@ class _HomeScreenState extends State<HomeScreen> {
                   onPressed: _refreshAll,
                   icon: const Icon(Icons.refresh_rounded),
                   tooltip: 'Actualizar',
+                ),
+                IconButton(
+                  onPressed: _openSettings,
+                  icon: const Icon(Icons.settings_rounded),
+                  tooltip: 'Ajustes',
                 ),
               ]
             : null,
@@ -162,7 +207,7 @@ class _HomeScreenState extends State<HomeScreen> {
         children: [
           // Greeting
           Text(
-            '¡Hola! 👋',
+            _userName != null ? '¡Hola, $_userName!' : '¡Hola!',
             style: TextStyle(
               fontSize: 28,
               fontWeight: FontWeight.w800,
